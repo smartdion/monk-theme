@@ -1,0 +1,156 @@
+<!doctype html>
+<html>
+<head>
+  <meta charset="utf-8" />
+  <title>Monk Customs — IA Wireframes (P0)</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Caveat:wght@400;700&family=Kalam:wght@300;400;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <style>html,body{margin:0;padding:0;background:#f0eee9}*{box-sizing:border-box}</style>
+  <script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+</head>
+<body>
+  <div id="root"></div>
+  <script type="text/babel" src="design-canvas.jsx"></script>
+  <script type="text/babel" src="wireframe-kit.jsx"></script>
+  <script type="text/babel" src="monk-ia-wireframes.jsx"></script>
+  <script type="text/babel" data-presets="react">
+    /*EDITMODE-BEGIN*/
+    const TWEAKS = { "show_annotations": true, "accent_hue": "rust" };
+    /*EDITMODE-END*/
+    const ACCENTS = {
+      rust:   { accent: '#d94a27', accentSoft: '#fde4dc' },
+      ink:    { accent: '#1a1a1a', accentSoft: '#e8e6e0' },
+      olive:  { accent: '#5a6b3e', accentSoft: '#e4eadb' },
+      cobalt: { accent: '#2a4db8', accentSoft: '#dce3f4' },
+    };
+    function applyTweaks(t) {
+      const a = ACCENTS[t.accent_hue] || ACCENTS.rust;
+      if (window.WF) { window.WF.accent = a.accent; window.WF.accentSoft = a.accentSoft; }
+      let sheet = document.getElementById('wf-tweak-patch');
+      if (!sheet) { sheet = document.createElement('style'); sheet.id='wf-tweak-patch'; document.head.appendChild(sheet); }
+      sheet.textContent = `
+        .wf-btn-acc{background:${a.accent}!important;border-color:${a.accent}!important;}
+        .wf-pill-acc{border-color:${a.accent}!important;color:${a.accent}!important;background:${a.accentSoft}!important;}
+        .wf-acc{color:${a.accent}!important;}
+        [data-wf-annot]{display:${t.show_annotations ? 'block' : 'none'}!important;}`;
+    }
+    const OriginalAnnot = window.Annot;
+    window.Annot = (props) => <div data-wf-annot><OriginalAnnot {...props} /></div>;
+
+    function TweakPanel({ tweaks, onChange }) {
+      const [open, setOpen] = React.useState(false);
+      const [visible, setVisible] = React.useState(false);
+      React.useEffect(() => {
+        const onMsg = (e) => {
+          if (e.data?.type === '__activate_edit_mode') setVisible(true);
+          if (e.data?.type === '__deactivate_edit_mode') setVisible(false);
+        };
+        window.addEventListener('message', onMsg);
+        window.parent.postMessage({type:'__edit_mode_available'}, '*');
+        return () => window.removeEventListener('message', onMsg);
+      }, []);
+      if (!visible) return null;
+      const set = (k, v) => { const n = { ...tweaks, [k]: v }; onChange(n); window.parent.postMessage({type:'__edit_mode_set_keys', edits:{[k]:v}}, '*'); };
+      return (
+        <div style={{ position:'fixed', right:16, bottom:16, zIndex:200, fontFamily:'"Kalam",cursive' }}>
+          {open ? (
+            <div style={{ background:'#fffdf7', border:'1.5px solid #1a1a1a', padding:14, width:240, boxShadow:'4px 4px 0 #1a1a1a' }}>
+              <div style={{ display:'flex', justifyContent:'space-between', marginBottom:10 }}>
+                <div style={{ fontWeight:700, fontSize:18 }}>Tweaks</div>
+                <span onClick={() => setOpen(false)} style={{ cursor:'pointer' }}>×</span>
+              </div>
+              <div style={{ fontSize:12, color:'#6a6a6a', marginBottom:4 }}>Accent</div>
+              <div style={{ display:'flex', gap:6, marginBottom:14 }}>
+                {Object.keys(ACCENTS).map(k => (
+                  <div key={k} onClick={() => set('accent_hue',k)} style={{ width:28, height:28, background:ACCENTS[k].accent, cursor:'pointer', border: tweaks.accent_hue===k?'2.5px solid #1a1a1a':'1px solid #9a9a9a' }} />
+                ))}
+              </div>
+              <div style={{ fontSize:12, color:'#6a6a6a', marginBottom:4 }}>Annotations</div>
+              <div style={{ display:'flex', gap:6 }}>
+                {[true,false].map(v => (
+                  <span key={String(v)} onClick={() => set('show_annotations',v)} style={{ padding:'4px 10px', border:'1.2px solid #1a1a1a', cursor:'pointer', background: tweaks.show_annotations===v?'#1a1a1a':'transparent', color: tweaks.show_annotations===v?'#fff':'#1a1a1a', fontSize:13 }}>{v?'Show':'Hide'}</span>
+                ))}
+              </div>
+            </div>
+          ) : (
+            <div onClick={() => setOpen(true)} style={{ background:'#1a1a1a', color:'#fff', padding:'8px 14px', cursor:'pointer', fontWeight:700 }}>Tweaks ✎</div>
+          )}
+        </div>
+      );
+    }
+
+    function Root() {
+      const [tweaks, setTweaks] = React.useState(TWEAKS);
+      React.useEffect(() => { applyTweaks(tweaks); }, [tweaks]);
+      return (
+        <>
+          <DesignCanvas>
+            <DCSection id="intro" title="Monk Customs — IA wireframes (P0)"
+              subtitle="New discipline-first nav · mega-menu · fitment finder · competition hub">
+              <DCArtboard id="brief" label="What's in here" width={380} height={640}>
+                <div style={{ padding:26, fontFamily:'"Kalam",cursive', height:'100%', display:'flex', flexDirection:'column', gap:12 }}>
+                  <div style={{ fontFamily:'"JetBrains Mono",monospace', fontSize:10, letterSpacing:'.08em', textTransform:'uppercase', color:'#6a6a6a' }}>P0 Wireframes · Round 2</div>
+                  <div style={{ fontFamily:'"Caveat",cursive', fontWeight:700, fontSize:34, lineHeight:.95 }}>No menu.<br/>The page is the menu.</div>
+                  <div style={{ fontSize:14, lineHeight:1.45, color:'#3a3a3a' }}>
+                    Round 2 kills the mega-menu entirely. Nav words are <b>flat links</b>. Every interior page has a <b>persistent visual left rail</b> — category tiles, always visible — so lane-switching is one click, no dropdown, no digging.
+                  </div>
+                  <div style={{ fontFamily:'"JetBrains Mono",monospace', fontSize:10, letterSpacing:'.08em', textTransform:'uppercase', color:'#6a6a6a', marginTop:6 }}>Screens</div>
+                  <div style={{ fontSize:13, lineHeight:1.55 }}>
+                    <b>01 — Home.</b> Discipline split as 4 big visual tiles. Flat nav. (G01)<br/><br/>
+                    <b>02 — Builds hub.</b> Visual left rail + big product cards. Proves the pattern. (G02)<br/><br/>
+                    <b>03 — Upgrades hub.</b> Left rail + Fitment Finder + 4 big part-cat tiles (not 8 text links). (G04)<br/><br/>
+                    <b>04 — Competition.</b> Left rail persists — jump lanes anytime. (G05)
+                  </div>
+                  <div style={{ marginTop:'auto', fontFamily:'"JetBrains Mono",monospace', fontSize:10, color:'#9a9a9a' }}>
+                    Flat nav + visual left rail · B + D from the options
+                  </div>
+                </div>
+              </DCArtboard>
+              <DCArtboard id="nav-spec" label="Nav pattern (reference)" width={360} height={640}>
+                <div style={{ padding:22, fontFamily:'"Kalam",cursive', fontSize:13, lineHeight:1.55 }}>
+                  <div style={{ fontFamily:'"Caveat",cursive', fontWeight:700, fontSize:26, marginBottom:12 }}>Flat nav<br/>+ visual rail</div>
+                  <div style={{ fontFamily:'"JetBrains Mono",monospace', fontSize:10, letterSpacing:'.08em', textTransform:'uppercase', color:'#6a6a6a', marginBottom:6 }}>Top — flat, no dropdowns</div>
+                  <div style={{ display:'flex', flexWrap:'wrap', gap:6, marginBottom:16 }}>
+                    {['Builds','Upgrades','Apparel','Competition','Journal'].map(t => (
+                      <span key={t} style={{ padding:'4px 10px', border:'1.5px solid #1a1a1a', fontSize:12, background:'#f6f5f1' }}>{t}</span>
+                    ))}
+                  </div>
+                  <div style={{ fontSize:12, color:'#3a3a3a', marginBottom:14 }}>
+                    Hover does nothing. Click goes straight to a <b>visual hub page</b>. No text menus, no nested columns.
+                  </div>
+                  <div style={{ fontFamily:'"JetBrains Mono",monospace', fontSize:10, letterSpacing:'.08em', textTransform:'uppercase', color:'#6a6a6a', marginBottom:6 }}>Left — persistent rail</div>
+                  <div style={{ fontSize:12, color:'#3a3a3a', marginBottom:8, lineHeight:1.5 }}>
+                    On every interior page. Small image tiles for <b>Builds · Upgrades · Apparel · Competition · Journal</b>. Always visible. One click switches lanes.
+                  </div>
+                  <div style={{ fontFamily:'"JetBrains Mono",monospace', fontSize:10, letterSpacing:'.08em', textTransform:'uppercase', color:'#6a6a6a', marginTop:14, marginBottom:6 }}>Why this works</div>
+                  <div style={{ fontSize:12, color:'#3a3a3a', lineHeight:1.5 }}>
+                    1. Nav never competes with content.<br/>
+                    2. Category tiles echo home — same language.<br/>
+                    3. Editorial first — imagery, not filing-cabinet lists.
+                  </div>
+                  <div style={{ marginTop:18, padding:10, border:'1.2px dashed #9a9a9a', fontSize:11, color:'#3a3a3a' }}>
+                    <b>Killed:</b> the 4-column mega-menu. Dense, copy-heavy, unbrand. Replaced entirely by hub pages + left rail.
+                  </div>
+                </div>
+              </DCArtboard>
+            </DCSection>
+
+            <DCSection id="ia" title="Screens" subtitle="Drag to reorder · click label to focus fullscreen">
+              <DCArtboard id="home" label="01 · Home (new IA)" width={760} height={640}><IA_Home /></DCArtboard>
+              <DCArtboard id="builds" label="02 · Builds hub (left rail)" width={760} height={640}><IA_Builds /></DCArtboard>
+              <DCArtboard id="upg" label="03 · Upgrades hub + fitment" width={760} height={640}><IA_UpgradesHub /></DCArtboard>
+              <DCArtboard id="comp" label="04 · Competition hub" width={760} height={640}><IA_Competition /></DCArtboard>
+            </DCSection>
+          </DesignCanvas>
+          <TweakPanel tweaks={tweaks} onChange={setTweaks} />
+        </>
+      );
+    }
+    ReactDOM.createRoot(document.getElementById('root')).render(<Root />);
+  </script>
+</body>
+</html>
